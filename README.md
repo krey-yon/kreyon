@@ -10,6 +10,7 @@ Personal OpenCode plugins and skills.
 | [`plugins/go-usage/`](plugins/go-usage) | OpenCode TUI plugin | Shows Go plan usage, reset times and local Go token totals |
 | [`skills/evidence-first-response/`](skills/evidence-first-response) | OpenCode skill | Formats substantive OpenCode replies: answer-first visual, symbol pointers, chart rotation, and a compact evidence ledger |
 | [`skills/github-pr-artifacts/`](skills/github-pr-artifacts) | OpenCode skill | Draft, publish and verify commit-linked reports in the GitHub PR Artifacts tab |
+| [`visitor.md`](visitor.md) | Website integration | Add Aira visitor email alerts with a single script tag |
 
 ## Install
 
