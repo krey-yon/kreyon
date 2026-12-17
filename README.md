@@ -48,23 +48,25 @@ See [`plugins/context-graph/README.md`](plugins/context-graph/README.md) for ful
 
 ### Go usage sidebar
 
-The [OpenCode Go](https://opencode.ai/docs/console/go/) meters show the percentage used for each allowance. Hover a row for its local reset time and countdown. Click a row or **◆ GO** to pin or release all three countdowns. Hover the total for the exact token count.
+The [OpenCode Go](https://opencode.ai/docs/console/go/) card sits below MCP and any visible Todo list. Each bar shows the percentage of its allowance used. The bars adapt to the sidebar width and turn amber at 75% and red at 95% or when limited.
 
 ```text
 ╭──────────────────────────────╮
-│ ◆ GO     Σ 1.23B tok · local │
-│ ◷ 5h ██████████████ 100% !   │
-│ ◇ wk ████████░░░░░░  56% ↻   │
-│ ◈ mo ████░░░░░░░░░░  28% ↻   │
-│ ∿ 5h ▁▁▂▂▂▃▃▃▄▄▄▅▅▆▆▆▇▇██ ◀  │
+│ ▌ GO PLAN       1.23B tokens │
+│                              │
+│ 5h    ━━━━━━━━━━━━━━━━  100% │
+│ Week  ━━━━━━━━━───────   56% │
+│ Month ━━━━╸───────────   28% │
+│                              │
+│ 5h   ▁▁▂▂▃▃▄▄▄▅▅▆▇█  ↻ 2h00m │
 ╰──────────────────────────────╯
 ```
 
-The separate card sits below MCP and any visible Todo list. The bottom graph tracks five-hour allowance usage, with the newest reading on the right. It holds 20 samples at roughly one-minute intervals while mounted. Dashes show unfilled history, dots indicate zero usage and spaces mark missed readings.
+- Hover a bar to see its local reset date, time and countdown in the footer. Click a row or the heading to toggle all three reset times.
+- Hover the token total for the exact local count. This includes input, output, reasoning, cache reads and cache writes across retained local `opencode-go` sessions, including free model activity. Other devices are excluded.
+- The footer shows the five-hour countdown. After two readings it adds a trend graph, newest on the right. The graph fits up to 20 readings while mounted. Dots indicate zero usage and spaces mark missed readings.
 
-The example shows a blocked five-hour window (`!`). Bars turn amber at 75% and red at 95% or when limited. The plugin calls OpenCode's native `experimental.usage.limits` every minute and `experimental.session.stats` every five minutes. It uses the active Console connection and needs no separate API key. Missing plan data shows as unavailable.
-
-**Σ local** sums input, output, reasoning, cache reads and cache writes across all local sessions for the `opencode-go` provider, including free model activity. This count spans retained history across projects and can differ from billed usage. Other devices are excluded.
+The plugin uses the active Console connection. It calls OpenCode's native `experimental.usage.limits` every minute and `experimental.session.stats` every five minutes. No separate API key is needed.
 
 Run these commands from the repository root, then reload the TUI.
 

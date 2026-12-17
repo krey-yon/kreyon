@@ -11,7 +11,7 @@ export default Plugin.define({
         <box
           border
           borderStyle="rounded"
-          borderColor={context.theme.text.action?.primary?.base ?? context.theme.text.base}
+          borderColor={context.theme.text.faint ?? context.theme.text.muted}
           backgroundColor={context.theme.background?.raised?.base}
           paddingLeft={1}
           paddingRight={1}

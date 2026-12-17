@@ -1,7 +1,7 @@
 export const windows = [
-  { key: "rolling", label: "5h", icon: "◷" },
-  { key: "weekly", label: "wk", icon: "◇" },
-  { key: "monthly", label: "mo", icon: "◈" },
+  { key: "rolling", label: "5h", tone: "info" },
+  { key: "weekly", label: "Week", tone: "accent" },
+  { key: "monthly", label: "Month", tone: "success" },
 ] as const
 
 type WindowKey = (typeof windows)[number]["key"]
@@ -47,17 +47,17 @@ export function formatTokens(total: number | null) {
   return total === null ? "—" : compact.format(total)
 }
 
-export function gauge(m: Meter) {
-  const percent = m.percent
-  const tone = m.limited || percent >= 95 ? "error" : percent >= 75 ? "warning" : "success"
-  const cells = percent === 0 ? 0 : percent === 100 ? 14 : Math.min(13, Math.max(1, Math.round(percent * 0.14)))
+export function gauge(m: Meter, width = 16) {
+  const { percent, limited } = m
+  const alert = limited || percent >= 95 ? "error" : percent >= 75 ? "warning" : null
+  // Reserve the last half-cell for a full allowance and keep tiny usage visible.
+  const half = percent === 0 ? 0 : percent === 100 ? width * 2
+    : Math.min(width * 2 - 1, Math.max(1, Math.round(percent * width / 50)))
+  const fill = "━".repeat(Math.floor(half / 2)) + (half % 2 ? "╸" : "")
   const label = percent > 0 && percent < 1 ? "<1" : Math.floor(percent).toString()
   return {
-    tone,
-    fill: "█".repeat(cells),
-    rest: "░".repeat(14 - cells),
+    alert, fill, rest: "─".repeat(width - fill.length),
     value: (label + "%").padStart(4),
-    marker: m.limited ? "!" : "↻",
   }
 }
 
@@ -73,15 +73,16 @@ export function trend(previous: string, rolling: Meter | undefined) {
 
 const two = (n: number) => String(n).padStart(2, "0")
 
-export function resetText(at: number, now: number) {
+export function resetTime(at: number, now: number, compact = false) {
   const date = new Date(at)
   const month = date.toLocaleString("en-US", { month: "short" })
-  const stamp = month + " " + two(date.getDate()) + " " + two(date.getHours()) + ":" + two(date.getMinutes())
+  const day = compact ? two(date.getDate()) + month : month + " " + two(date.getDate())
+  const stamp = day + " " + two(date.getHours()) + ":" + two(date.getMinutes())
   const minutes = Math.ceil((at - now) / 60_000)
   const remaining = minutes <= 0 ? "due" : minutes < 60 ? minutes + "m"
     : minutes < 1440 ? Math.floor(minutes / 60) + "h" + two(minutes % 60) + "m"
     : Math.floor(minutes / 1440) + "d" + two(Math.floor(minutes / 60) % 24) + "h"
-  return "↻ " + stamp + " " + remaining
+  return { stamp, remaining }
 }
 
 // Let the two probes succeed independently. Never overlap slow requests or

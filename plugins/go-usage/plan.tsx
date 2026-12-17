@@ -1,9 +1,10 @@
 import { For, Show, createMemo, createSignal, onCleanup } from "solid-js"
-import { formatTokens, gauge, historySize, localTokens, poll, readLimits, resetText, trend, windows, type Limits } from "./usage.ts"
+import { formatTokens, gauge, localTokens, poll, readLimits, resetTime, trend, windows, type Limits } from "./usage.ts"
 
 export function GoUsage(props: { context: any }) {
   const api = props.context.client?.experimental
   const [limits, setLimits] = createSignal<Limits | null | undefined>(undefined)
+  const [width, setWidth] = createSignal(28)
   const [history, setHistory] = createSignal("")
   const [total, setTotal] = createSignal<number | null>(null)
   const [now, setNow] = createSignal(Date.now())
@@ -30,46 +31,81 @@ export function GoUsage(props: { context: any }) {
     }
   })
   const toggle = () => pin(value => !value)
+  const amount = () => {
+    const count = total()
+    if (count === null) return "—"
+    if (hover() === "total") return count.toLocaleString("en-US")
+    return formatTokens(count)
+  }
+  const selected = () => windows.find(w => w.key === hover())
+
   return (
-    <box flexDirection="column">
+    <box flexDirection="column" onSizeChange={function (this: { width: number }) {
+      if (this.width > 0) setWidth(this.width)
+    }}>
       <box flexDirection="row" justifyContent="space-between">
-        <text fg={colors().accent} onMouseDown={toggle}>{pinned() ? "◆ GO ↻" : "◆ GO"}</text>
-        <text fg={colors().info} onMouseOver={() => setHover("total")} onMouseOut={() => setHover("")}>
-          {hover() === "total" ? "Σ " + (total()?.toLocaleString("en-US") ?? "—") : "Σ " + formatTokens(total()) + " tok · local"}
+        <text fg={colors().accent} onMouseDown={toggle}>
+          <b>{hover() === "total" ? "▌ LOCAL" : pinned() ? "↻ RESETS" : "▌ GO PLAN"}</b>
+        </text>
+        <text wrapMode="none" onMouseOver={() => setHover("total")} onMouseOut={() => setHover("")}>
+          <span fg={colors().base}><b>{amount()}</b></span>
+          <span fg={colors().muted}>{hover() === "total" ? "" : width() < 26 ? " tok" : " tokens"}</span>
         </text>
       </box>
       <Show when={limits()} fallback={
-        <text fg={colors().muted}>{limits() === undefined ? "◌ …" : "○ Go limits unavailable"}</text>
+        <text fg={colors().muted}>{limits() === undefined ? "Loading usage…" : "Go limits unavailable"}</text>
       }>
-        {(data) => (
-          <For each={windows}>
-            {({ key, label, icon }) => {
-              const bar = createMemo(() => gauge(data()[key]))
-              const detail = () => pinned() || hover() === key
-              return (
-                <text
-                  onMouseOver={() => setHover(key)}
-                  onMouseOut={() => setHover("")}
-                  onMouseDown={toggle}
-                >
-                  <span fg={colors().info}>{icon + " " + label + " "}</span>
-                  <span fg={colors()[bar().tone]}>{detail() ? resetText(data()[key].resetsAt, now()) : bar().fill}</span>
-                  <span fg={colors().faint}>{detail() ? "" : bar().rest}</span>
-                  <span fg={colors().base}>{detail() ? "" : " " + bar().value}</span>
-                  <span fg={colors()[bar().tone]}>{detail() ? "" : " " + bar().marker}</span>
-                </text>
-              )
-            }}
-          </For>
-        )}
-      </Show>
-      <Show when={limits()}>
-        <text>
-          <span fg={colors().accent}>{"∿ 5h "}</span>
-          <span fg={colors().faint}>{"┄".repeat(historySize - history().length)}</span>
-          <span fg={colors().info}>{history()}</span>
-          <span fg={colors().accent}>{" ◀"}</span>
-        </text>
+        {(data) => {
+          const focus = () => selected()?.key ?? "rolling"
+          const reset = createMemo(() => resetTime(data()[focus()].resetsAt, now()))
+          const graph = () => history().slice(-Math.max(1, width() - 14))
+          const hasGraph = () => graph().replaceAll(" ", "").length >= 2
+          return (
+            <>
+              <box flexDirection="column" marginTop={1}>
+                <For each={windows}>
+                  {({ key, label, tone }) => {
+                    const bar = createMemo(() => gauge(data()[key], Math.max(1, width() - 12)))
+                    const color = () => colors()[bar().alert ?? tone]
+                    const time = createMemo(() => resetTime(data()[key].resetsAt, now(), width() < 25))
+                    const track = () => pinned() ? time().stamp : bar().fill
+                    return (
+                      <text
+                        wrapMode="none"
+                        onMouseOver={() => setHover(key)}
+                        onMouseOut={() => setHover("")}
+                        onMouseDown={toggle}
+                      >
+                        <span fg={hover() === key || data()[key].limited ? color() : colors().base}>{label.padEnd(6)}</span>
+                        <span fg={color()}>{track()}</span>
+                        <span fg={colors().faint}>{pinned() ? "" : bar().rest}</span>
+                        <span fg={color()}>{pinned()
+                          ? time().remaining.padStart(width() - 6 - time().stamp.length)
+                          : "  " + bar().value}</span>
+                      </text>
+                    )
+                  }}
+                </For>
+              </box>
+              <box flexDirection="row" justifyContent="space-between" marginTop={1}>
+                <Show when={pinned()} fallback={
+                  <>
+                    <text fg={colors().muted}>{selected() ? reset().stamp : hasGraph() ? "5h" : "5h reset"}</text>
+                    <Show when={!selected() && hasGraph()}>
+                      <text fg={colors().info}>{graph()}</text>
+                    </Show>
+                    <text fg={colors().base}>{"↻ " + reset().remaining}</text>
+                  </>
+                }>
+                  <text fg={colors().muted} onMouseDown={toggle}>{"‹ Usage"}</text>
+                  <Show when={hasGraph()}>
+                    <text fg={colors().info}>{"5h " + graph()}</text>
+                  </Show>
+                </Show>
+              </box>
+            </>
+          )
+        }}
       </Show>
     </box>
   )

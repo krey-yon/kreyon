@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { gauge, localTokens, poll, readLimits, resetText, trend } from "./usage.ts"
+import { gauge, localTokens, poll, readLimits, resetTime, trend } from "./usage.ts"
 
 const meter = { percent: 42, limited: false, resetsAt: Date.UTC(2027, 1, 1) }
 const go = { rolling: meter, weekly: meter, monthly: meter }
@@ -26,23 +26,27 @@ describe("OpenCode usage", () => {
     expect(localTokens({ models: [{ model: row("opencode-go").model }] })).toBeNull()
   })
 
-  test("uses distinct danger marks and keeps all meters aligned", () => {
-    for (const percent of [0, 0.1, 1, 42, 99.9, 100]) {
-      const bar = gauge({ ...meter, percent })
-      expect(bar.fill.length + bar.rest.length).toBe(14)
-      expect(bar.value.length).toBe(4)
-      expect(bar.rest.length === 0).toBe(percent === 100)
+  test("keeps the scale aligned across sidebar widths and distinguishes full usage", () => {
+    for (const width of [12, 16, 20]) {
+      for (const percent of [0, 0.1, 1, 42, 99.9, 100]) {
+        const bar = gauge({ ...meter, percent }, width)
+        expect(bar.fill.length + bar.rest.length).toBe(width)
+        expect(bar.value.length).toBe(4)
+        expect(bar.fill === "━".repeat(width)).toBe(percent === 100)
+        expect(bar.fill === "").toBe(percent === 0)
+      }
     }
-    expect(gauge({ ...meter, percent: 80 }).tone).toBe("warning")
-    expect(gauge({ ...meter, limited: true })).toMatchObject({ tone: "error", marker: "!" })
+    expect(gauge({ ...meter, percent: 80 }).alert).toBe("warning")
+    expect(gauge({ ...meter, limited: true }).alert).toBe("error")
   })
 
   test("shows local clock and remaining time within the card width", () => {
     const at = new Date(2026, 11, 23, 6, 4).getTime()
     for (const [minutes, text] of [[-1, "due"], [1, "1m"], [60, "1h00m"], [31 * 1440 + 60, "31d01h"]] as const) {
-      const detail = resetText(at, at - minutes * 60_000)
-      expect(detail).toBe("↻ Dec 23 06:04 " + text)
-      expect(5 + detail.length).toBeLessThanOrEqual(28)
+      const detail = resetTime(at, at - minutes * 60_000)
+      expect(detail).toEqual({ stamp: "Dec 23 06:04", remaining: text })
+      const narrow = resetTime(at, at - minutes * 60_000, true)
+      expect(6 + narrow.stamp.length + 1 + narrow.remaining.length).toBeLessThanOrEqual(24)
     }
   })
 
