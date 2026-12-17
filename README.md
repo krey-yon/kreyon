@@ -7,6 +7,7 @@ Personal OpenCode plugins and skills.
 | Path | Type | Description |
 | --- | --- | --- |
 | [`plugins/context-graph/`](plugins/context-graph) | OpenCode TUI plugin | Adds `/context` (alias `/ctx`), a live context-window dashboard dialog |
+| [`plugins/go-usage/`](plugins/go-usage) | OpenCode TUI plugin | Shows Go plan usage, reset times and local Go token totals |
 | [`skills/evidence-first-response/`](skills/evidence-first-response) | OpenCode skill | Formats substantive OpenCode replies: answer-first visual, symbol pointers, chart rotation, and a compact evidence ledger |
 | [`skills/github-pr-artifacts/`](skills/github-pr-artifacts) | OpenCode skill | Draft, publish and verify commit-linked reports in the GitHub PR Artifacts tab |
 
@@ -45,6 +46,39 @@ bun test
 
 See [`plugins/context-graph/README.md`](plugins/context-graph/README.md) for full details.
 
+### Go usage sidebar
+
+The [OpenCode Go](https://opencode.ai/docs/console/go/) meters show the percentage used for each allowance. Hover a row for its local reset time and countdown. Click a row or **◆ GO** to pin or release all three countdowns. Hover the total for the exact token count.
+
+```text
+╭──────────────────────────────╮
+│ ◆ GO     Σ 1.23B tok · local │
+│ ◷ 5h ██████████████ 100% !   │
+│ ◇ wk ████████░░░░░░  56% ↻   │
+│ ◈ mo ████░░░░░░░░░░  28% ↻   │
+╰──────────────────────────────╯
+```
+
+The example shows a blocked five-hour window (`!`). Bars turn amber at 75% and red at 95% or when limited. The plugin calls OpenCode's native `experimental.usage.limits` every minute and `experimental.session.stats` every five minutes. It uses the active Console connection and needs no separate API key. Missing plan data shows as unavailable.
+
+**Σ local** sums input, output, reasoning, cache reads and cache writes across all local sessions for the `opencode-go` provider, including free model activity. This count spans retained history across projects and can differ from billed usage. Other devices are excluded.
+
+Choose one installation method and reload the TUI. For a standalone sidebar card, run the following from the repository root.
+
+```sh
+mkdir -p ~/.config/opencode/plugins
+ln -s "$PWD/plugins/go-usage" ~/.config/opencode/plugins/go-usage
+```
+
+To embed the meters in an existing `mdxcn-live` calendar card, copy `plan.tsx` and `usage.ts` from `plugins/go-usage/` into that plugin. Import `GoUsage` from `./plan.tsx` in its `tui.tsx` and insert these lines immediately before the calendar divider inside `AgentHud`.
+
+```tsx
+<box border={["top"]} borderColor={colors().faint} />
+<GoUsage context={context} />
+```
+
+Run `bun test plugins/go-usage` to check the usage model.
+
 ### evidence-first-response skill
 
 ```sh
@@ -70,6 +104,7 @@ Try “Use github-pr-artifacts to draft a test report for the current PR locally
 ```text
 .
 ├── plugins/
+│   ├── go-usage/
 │   └── context-graph/
 │       ├── README.md
 │       ├── package.json

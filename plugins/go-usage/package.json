@@ -1,0 +1,9 @@
+{
+  "name": "opencode-go-usage",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenCode Go allowance meters and local token total for the TUI sidebar",
+  "exports": { "./tui": "./tui.tsx" },
+  "scripts": { "test": "bun test" }
+}
