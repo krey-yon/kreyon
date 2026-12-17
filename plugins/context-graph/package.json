@@ -1,0 +1,13 @@
+{
+  "name": "opencode-context-graph",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Context graph dialog for OpenCode TUI (/context)",
+  "exports": {
+    "./tui": "./tui.tsx"
+  },
+  "scripts": {
+    "test": "bun test"
+  }
+}
