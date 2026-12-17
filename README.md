@@ -8,6 +8,7 @@ Personal OpenCode plugins and skills.
 | --- | --- | --- |
 | [`plugins/context-graph/`](plugins/context-graph) | OpenCode TUI plugin | Adds `/context` (alias `/ctx`), a live context-window dashboard dialog |
 | [`skills/evidence-first-response/`](skills/evidence-first-response) | OpenCode skill | Formats substantive OpenCode replies: answer-first visual, symbol pointers, chart rotation, and a compact evidence ledger |
+| [`skills/github-pr-artifacts/`](skills/github-pr-artifacts) | OpenCode skill | Draft, publish and verify commit-linked reports in the GitHub PR Artifacts tab |
 
 ## Install
 
@@ -52,6 +53,18 @@ ln -s "$PWD/skills/evidence-first-response" ~/.config/opencode/skills/evidence-f
 
 This is the "opencode response" skill: it instructs the assistant to lead with the answer in a compact table or chart, use symbol pointers (`◆ ▸ ✓ ⚠ ✗ →`), rotate chart families and color roles, quantify claims, and close with an evidence ledger. Its references live under `skills/evidence-first-response/references/`.
 
+### github-pr-artifacts skill
+
+Enable **Pull Request Artifacts** in [GitHub Feature preview](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/adding-artifacts-to-a-pull-request). With GitHub CLI authenticated, run these commands from the repository root and reload OpenCode.
+
+```sh
+mkdir -p ~/.config/opencode/skills
+ln -s "$PWD/skills/github-pr-artifacts" ~/.config/opencode/skills/github-pr-artifacts
+gh extension install github/gh-pr-artifact
+```
+
+Try “Use github-pr-artifacts to draft a test report for the current PR locally” or “Publish a before-and-after screenshot comparison to PR #42 and verify its commit.”
+
 ## Layout
 
 ```text
@@ -65,7 +78,9 @@ This is the "opencode response" skill: it instructs the assistant to lead with t
 │       ├── model.test.ts
 │       └── ...
 └── skills/
-    └── evidence-first-response/
-        ├── SKILL.md
-        └── references/
+    ├── evidence-first-response/
+    │   ├── SKILL.md
+    │   └── references/
+    └── github-pr-artifacts/
+        └── SKILL.md
 ```
