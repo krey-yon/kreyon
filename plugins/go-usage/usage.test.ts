@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { gauge, localTokens, poll, readLimits, resetText } from "./usage.ts"
+import { gauge, localTokens, poll, readLimits, resetText, trend } from "./usage.ts"
 
 const meter = { percent: 42, limited: false, resetsAt: Date.UTC(2027, 1, 1) }
 const go = { rolling: meter, weekly: meter, monthly: meter }
@@ -37,13 +37,21 @@ describe("OpenCode usage", () => {
     expect(gauge({ ...meter, limited: true })).toMatchObject({ tone: "error", marker: "!" })
   })
 
-  test("shows local clock and remaining time without moving the calendar", () => {
+  test("shows local clock and remaining time within the card width", () => {
     const at = new Date(2026, 11, 23, 6, 4).getTime()
     for (const [minutes, text] of [[-1, "due"], [1, "1m"], [60, "1h00m"], [31 * 1440 + 60, "31d01h"]] as const) {
       const detail = resetText(at, at - minutes * 60_000)
       expect(detail).toBe("↻ Dec 23 06:04 " + text)
       expect(5 + detail.length).toBeLessThanOrEqual(28)
     }
+  })
+
+  test("plots real readings from left to right and rolls off the oldest", () => {
+    let history = trend("", { ...meter, percent: 0 })
+    history = trend(history, undefined)
+    for (const percent of [1, 50, 100]) history = trend(history, { ...meter, percent })
+    expect(history).toBe("· ▁▄█")
+    expect(trend("▁" + "▄".repeat(19), { ...meter, percent: 100 })).toBe("▄".repeat(19) + "█")
   })
 
   test("ignores results delivered after disposal", async () => {

@@ -5,7 +5,8 @@ export default Plugin.define({
   id: "kreyon.go-usage",
   setup(context) {
     return context.ui.slot({
-      prepend: "sidebar.content",
+      // MCP and Todo append to this shared slot. Render below the built-ins.
+      after: "sidebar.content",
       render: () => (
         <box
           border
@@ -14,7 +15,6 @@ export default Plugin.define({
           backgroundColor={context.theme.background?.raised?.base}
           paddingLeft={1}
           paddingRight={1}
-          marginBottom={1}
         >
           <GoUsage context={context} />
         </box>

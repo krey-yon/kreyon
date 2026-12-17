@@ -1,15 +1,19 @@
 import { For, Show, createMemo, createSignal, onCleanup } from "solid-js"
-import { formatTokens, gauge, localTokens, poll, readLimits, resetText, windows, type Limits } from "./usage.ts"
+import { formatTokens, gauge, historySize, localTokens, poll, readLimits, resetText, trend, windows, type Limits } from "./usage.ts"
 
 export function GoUsage(props: { context: any }) {
   const api = props.context.client?.experimental
   const [limits, setLimits] = createSignal<Limits | null | undefined>(undefined)
+  const [history, setHistory] = createSignal("")
   const [total, setTotal] = createSignal<number | null>(null)
   const [now, setNow] = createSignal(Date.now())
   const [pinned, pin] = createSignal(false)
   const [hover, setHover] = createSignal("")
 
-  onCleanup(poll(async () => readLimits(await api.usage.limits({})), setLimits, 60_000))
+  onCleanup(poll(async () => readLimits(await api.usage.limits({})), value => {
+    setLimits(value)
+    setHistory(previous => trend(previous, value?.rolling))
+  }, 60_000))
   onCleanup(poll(async () => localTokens(await api.session.stats({ tools: "none" })), setTotal, 300_000))
   const clock = setInterval(() => setNow(Date.now()), 15_000)
   onCleanup(() => clearInterval(clock))
@@ -58,6 +62,14 @@ export function GoUsage(props: { context: any }) {
             }}
           </For>
         )}
+      </Show>
+      <Show when={limits()}>
+        <text>
+          <span fg={colors().accent}>{"∿ 5h "}</span>
+          <span fg={colors().faint}>{"┄".repeat(historySize - history().length)}</span>
+          <span fg={colors().info}>{history()}</span>
+          <span fg={colors().accent}>{" ◀"}</span>
+        </text>
       </Show>
     </box>
   )

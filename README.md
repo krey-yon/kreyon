@@ -56,26 +56,24 @@ The [OpenCode Go](https://opencode.ai/docs/console/go/) meters show the percenta
 │ ◷ 5h ██████████████ 100% !   │
 │ ◇ wk ████████░░░░░░  56% ↻   │
 │ ◈ mo ████░░░░░░░░░░  28% ↻   │
+│ ∿ 5h ▁▁▂▂▂▃▃▃▄▄▄▅▅▆▆▆▇▇██ ◀  │
 ╰──────────────────────────────╯
 ```
+
+The separate card sits below MCP and any visible Todo list. The bottom graph tracks five-hour allowance usage, with the newest reading on the right. It holds 20 samples at roughly one-minute intervals while mounted. Dashes show unfilled history, dots indicate zero usage and spaces mark missed readings.
 
 The example shows a blocked five-hour window (`!`). Bars turn amber at 75% and red at 95% or when limited. The plugin calls OpenCode's native `experimental.usage.limits` every minute and `experimental.session.stats` every five minutes. It uses the active Console connection and needs no separate API key. Missing plan data shows as unavailable.
 
 **Σ local** sums input, output, reasoning, cache reads and cache writes across all local sessions for the `opencode-go` provider, including free model activity. This count spans retained history across projects and can differ from billed usage. Other devices are excluded.
 
-Choose one installation method and reload the TUI. For a standalone sidebar card, run the following from the repository root.
+Run these commands from the repository root, then reload the TUI.
 
 ```sh
 mkdir -p ~/.config/opencode/plugins
 ln -s "$PWD/plugins/go-usage" ~/.config/opencode/plugins/go-usage
 ```
 
-To embed the meters in an existing `mdxcn-live` calendar card, copy `plan.tsx` and `usage.ts` from `plugins/go-usage/` into that plugin. Import `GoUsage` from `./plan.tsx` in its `tui.tsx` and insert these lines immediately before the calendar divider inside `AgentHud`.
-
-```tsx
-<box border={["top"]} borderColor={colors().faint} />
-<GoUsage context={context} />
-```
+If upgrading from the embedded version, remove the `GoUsage` import, its JSX element and the adjacent extra divider from `mdxcn-live/tui.tsx` to avoid duplicate meters.
 
 Run `bun test plugins/go-usage` to check the usage model.
 

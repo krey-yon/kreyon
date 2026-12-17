@@ -61,6 +61,16 @@ export function gauge(m: Meter) {
   }
 }
 
+// A gap is an absent measurement. A dot is a measured zero.
+const levels = "▁▂▃▄▅▆▇█"
+export const historySize = 20
+
+export function trend(previous: string, rolling: Meter | undefined) {
+  const value = rolling?.percent
+  const mark = value === undefined ? " " : value === 0 ? "·" : levels[Math.ceil(value * 8 / 100) - 1]
+  return (previous + mark).slice(-historySize)
+}
+
 const two = (n: number) => String(n).padStart(2, "0")
 
 export function resetText(at: number, now: number) {
